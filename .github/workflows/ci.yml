@@ -1,0 +1,44 @@
+name: Сборка и проверка ЛР5
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Получение исходников
+        uses: actions/checkout@v7
+
+      - name: Настройка сборки
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Сборка
+        run: cmake --build build --config Release
+
+      - name: Запуск тестов
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Сохранение тестовой программы для Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smart-ptr-tests-Windows
+          path: build/Release/smart_ptr_tests.exe
+          if-no-files-found: error
+
+      - name: Сохранение тестовой программы для Linux
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smart-ptr-tests-Linux
+          path: build/smart_ptr_tests
+          if-no-files-found: error
