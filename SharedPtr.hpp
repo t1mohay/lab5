@@ -36,7 +36,7 @@ public:
     SharedPtr(const SharedPtr& other) noexcept
         : ptr_(other.ptr_), control_(other.control_) {
         if (control_ != nullptr) {
-            ++control_->owners;
+            control_->owners.fetch_add(1);
         }
     }
 
@@ -70,7 +70,7 @@ public:
         ControlBlock* old_control = control_;
         ptr_ = nullptr;
         control_ = nullptr;
-        if (old_control != nullptr && --old_control->owners == 0) {
+        if (old_control != nullptr && old_control->owners.fetch_sub(1) == 1) {
             delete old_control;
         }
     }

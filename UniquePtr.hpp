@@ -4,13 +4,25 @@
 #include <type_traits>
 #include <utility>
 
+namespace unique_ptr_detail {
+
+template <typename D>
+concept NonPointerDeleter = !std::is_pointer_v<D>;
+
+template <typename D>
+concept NothrowDefaultDeleter =
+    NonPointerDeleter<D> && std::is_nothrow_default_constructible_v<D>;
+
+} // namespace unique_ptr_detail
+
 template <typename T, typename Deleter = std::default_delete<T>>
 class UniquePtr {
 public:
-    UniquePtr() requires (!std::is_pointer_v<Deleter>) = default;
+    UniquePtr()
+        requires unique_ptr_detail::NonPointerDeleter<Deleter> = default;
 
     explicit UniquePtr(T* ptr) noexcept
-        requires (!std::is_pointer_v<Deleter> && std::is_nothrow_default_constructible_v<Deleter>)
+        requires unique_ptr_detail::NothrowDefaultDeleter<Deleter>
         : ptr_(ptr) {}
 
     UniquePtr(T* ptr, Deleter deleter) noexcept
